@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "Session": {
+      "title": "Prompt Session",
+      "description": "Storage for a user's prompt refinement session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "seedIdea": { "type": "string" },
+        "dimensions": { "type": "array" },
+        "suggestedVariants": { "type": "array" },
+        "selectedVariant": { "type": "string" },
+        "generatedImageUrl": { "type": "string" },
+        "currentStepIndex": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "userId": { "type": "string" },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["id", "seedIdea", "userId"]
+    },
+    "GalleryItem": {
+      "title": "Gallery Item",
+      "description": "A shared image and prompt in the community gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "prompt": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "userName": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "likes": { "type": "number" }
+      },
+      "required": ["id", "prompt", "imageUrl", "userId"]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "User sessions for prompt architecting."
+    },
+    "/gallery/{itemId}": {
+      "schema": "GalleryItem",
+      "description": "Public gallery for shared vision."
+    }
+  }
+}

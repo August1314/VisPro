@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll(['id', 'seedIdea', 'userId', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.seedIdea is string && data.seedIdea.size() <= 2000 &&
+             data.userId == request.auth.uid &&
+             data.updatedAt is number;
+    }
+
+    match /sessions/{sessionId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidId(sessionId) && isValidSession(incoming());
+      allow update: if isSignedIn() && isOwner(existing().userId) && isValidSession(incoming());
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['id', 'prompt', 'imageUrl', 'userId', 'timestamp', 'userName', 'likes']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.prompt is string && data.prompt.size() <= 10000 &&
+             data.imageUrl is string && data.imageUrl.size() <= 1000000 &&
+             data.userId == request.auth.uid &&
+             data.userName is string && data.userName.size() <= 128 &&
+             data.likes is number &&
+             data.timestamp is number;
+    }
+
+    match /gallery/{itemId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(itemId) && isValidGalleryItem(incoming());
+      allow update: if isSignedIn() && (
+        (isOwner(existing().userId) && isValidGalleryItem(incoming())) ||
+        (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && incoming().likes is number)
+      );
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}
