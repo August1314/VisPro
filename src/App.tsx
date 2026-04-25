@@ -129,6 +129,7 @@ export default function App() {
   const [view, setView] = useState<'home' | 'refining' | 'variants' | 'result' | 'gallery' | 'settings'>('home');
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [showStylePanel, setShowStylePanel] = useState(false);
+  const [showQuotaModal, setShowQuotaModal] = useState(false);
 
   const DEFAULT_STYLE_SETTINGS = {
     artisticMovement: "Standard",
@@ -235,7 +236,10 @@ export default function App() {
       };
       setCurrentSession(newSession);
       setView('refining');
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('RESOURCE_EXHAUSTED') || error?.message?.includes('429')) {
+        setShowQuotaModal(true);
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -265,7 +269,10 @@ export default function App() {
       setCurrentSession(updated);
       setView('variants');
       saveSession(updated);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('RESOURCE_EXHAUSTED') || error?.message?.includes('429')) {
+        setShowQuotaModal(true);
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -286,7 +293,10 @@ export default function App() {
       setCurrentSession(updatedSession);
       setView('result');
       saveSession(updatedSession);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('RESOURCE_EXHAUSTED') || error?.message?.includes('429')) {
+        setShowQuotaModal(true);
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -300,7 +310,10 @@ export default function App() {
       const variations = await generateVariations(currentSession.selectedVariant);
       setCurrentSession({ ...currentSession, suggestedVariants: variations });
       setView('variants');
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('RESOURCE_EXHAUSTED') || error?.message?.includes('429')) {
+        setShowQuotaModal(true);
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -321,7 +334,10 @@ export default function App() {
       };
       setCurrentSession(updated);
       saveSession(updated);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('RESOURCE_EXHAUSTED') || error?.message?.includes('429')) {
+        setShowQuotaModal(true);
+      }
       console.error(error);
     } finally {
       setLoading(false);
@@ -719,6 +735,45 @@ export default function App() {
               </div>
 
               <button onClick={() => { setShowStylePanel(false); handleFinalizeRefinement(currentSession); }} className="w-full mt-12 py-3 bg-indigo-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-100">Update Architected Prompt</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {showQuotaModal && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              className="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6"
+            >
+              <motion.div 
+                initial={{ scale: 0.9, opacity: 0 }} 
+                animate={{ scale: 1, opacity: 1 }} 
+                className="bg-white rounded-[32px] overflow-hidden max-w-md w-full shadow-2xl"
+              >
+                <div className="p-10 text-center">
+                  <div className="w-16 h-16 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mb-6 mx-auto">
+                    <History size={32} />
+                  </div>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Refinery Capacity Reached</h3>
+                  <p className="text-slate-500 mb-8">Your session's creative quota has been exhausted. Architecture limits reached for this window.</p>
+                  
+                  <div className="space-y-3">
+                    <button 
+                      onClick={() => { setShowQuotaModal(false); setView('home'); setCurrentSession(null); }}
+                      className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all"
+                    >
+                      New Architecture Session
+                    </button>
+                    <button 
+                      onClick={() => setShowQuotaModal(false)}
+                      className="w-full py-4 bg-slate-50 text-slate-600 rounded-2xl font-bold text-sm hover:bg-slate-100 transition-all"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
